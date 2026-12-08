@@ -36,6 +36,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .tab-bar{display:flex;border-radius:8px;overflow:hidden;border:.5px solid #e0e0e0;margin-bottom:6px}
 .tab-btn{flex:1;padding:6px 0;white-space:nowrap;font-size:11px;font-weight:500;background:#fff;color:#666;border:none;cursor:pointer}
 .tab-btn.active{background:#1565C0;color:#fff}
+.day-strip{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px;padding:1px 1px 3px;-webkit-overflow-scrolling:touch}
+.day-chip{flex:1 1 40px;min-width:0;padding:6px 0;border-radius:10px;border:1px solid #d6dde8;background:#fff;text-align:center;font-size:10px;color:#666;cursor:pointer;line-height:1.3}
+.day-chip b{display:block;font-size:13px;color:#222}
+.day-chip.today{border-color:#1565C0;color:#1565C0}
+.day-chip.active{background:#1565C0;border-color:#1565C0;color:#fff}
+.day-chip.active b{color:#fff}
 .bottom-nav{background:#fff;border-top:.5px solid #e0e0e0;display:flex;padding:6px 0 10px}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:3px 0}
 .nav-item i{font-size:15px;color:#999}
@@ -159,6 +165,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 
       <!-- FOOD -->
       <div class="tab-screen" id="scFood">
+        <div class="day-strip" id="mealDays"></div>
         <div class="tab-bar">
           <button class="tab-btn active" onclick="switchMeal(0,this)">아침</button>
           <button class="tab-btn" onclick="switchMeal(1,this)">점심</button>
@@ -451,14 +458,30 @@ function switchTab(tab){
 }
 
 // ── 학식 ─────────────────────────────────────────────────────
+const WEEK_KO=['일','월','화','수','목','금','토'];
+let mealDate=null,mealIdx=0;
+function mealDayKeys(){return Object.keys(weekMeals);}
+function defaultMealDate(){const k=getTodayKey();return weekMeals[k]?k:mealDayKeys()[0];}
+function renderMealDays(){
+  const today=getTodayKey(),y=new Date().getFullYear();
+  document.getElementById('mealDays').innerHTML=mealDayKeys().map(k=>{
+    const [m,d]=k.split('/').map(Number);const w=WEEK_KO[new Date(y,m-1,d).getDay()];
+    const cls='day-chip'+(k===mealDate?' active':'')+(k===today?' today':'');
+    return `<button class="${cls}" onclick="selectMealDate('${k}')">${k===today?'오늘':w}<b>${k}</b></button>`;
+  }).join('');
+  const a=document.querySelector('#mealDays .day-chip.active');if(a)a.scrollIntoView({inline:'center',block:'nearest'});
+}
+function selectMealDate(k){mealDate=k;renderMealDays();renderMeal(mealIdx);}
 function renderMeal(idx=0){
+  mealIdx=idx;if(!mealDate||!weekMeals[mealDate])mealDate=defaultMealDate();
+  if(!document.querySelector('#mealDays .day-chip'))renderMealDays();
   const m=mealMeta[idx];
   document.getElementById('mealTitle').innerHTML=`<i class="ic">${m.icon}</i> ${m.label} <span style="font-size:10px;color:#888;font-weight:400">${m.time}</span>`;
-  const td=weekMeals[getTodayKey()];
+  const td=mealDate?weekMeals[mealDate]:null;
   const items=td?td[mealKeys[idx]]:null;
   document.getElementById('mealList').innerHTML=items
     ?items.map(n=>`<div class="menu-row"><span>${n}</span></div>`).join('')
-    :`<p style="font-size:12px;color:#888;text-align:center;padding:1rem">오늘(${getTodayKey()}) 메뉴 정보가 없습니다.</p>`;
+    :`<p style="font-size:12px;color:#888;text-align:center;padding:1rem">메뉴 정보가 없습니다.</p>`;
 }
 function switchMeal(idx,btn){
   document.querySelectorAll('#scFood .tab-btn').forEach(b=>b.classList.remove('active'));
